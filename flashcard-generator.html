@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Flashcard Generator — STLCC Library</title>
+  <link href="https://fonts.googleapis.com/css2?family=Source+Sans+Pro:ital,wght@0,300;0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --navy:   #003A70;
+      --blue:   #0082CA;
+      --cyan:   #00B3E3;
+      --bg:     #EBF1F8;
+      --white:  #FFFFFF;
+      --gray-light: #F4F7FB;
+      --gray-mid:   #C8D8EB;
+      --text:   #111827;
+      --muted:  #5a6e84;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Source Sans Pro', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 14px 28px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .logo-block { display: flex; align-items: center; gap: 12px; }
+    .logo-mark {
+      background: rgba(255,255,255,0.15);
+      border-radius: 4px;
+      width: 44px; height: 36px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 0.75rem; letter-spacing: 0.02em;
+      color: #fff;
+    }
+    header h1 { font-size: 1.05rem; font-weight: 700; }
+    header p  { font-size: 0.78rem; opacity: 0.7; margin-top: 2px; }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      padding: 28px 20px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 760px) { .container { grid-template-columns: 1fr; } }
+
+    /* ── Panel ── */
+    .panel {
+      background: var(--white);
+      border-radius: 10px;
+      padding: 24px;
+      box-shadow: 0 2px 10px rgba(0,58,112,0.09);
+    }
+    .panel-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--navy);
+      margin-bottom: 14px;
+    }
+
+    /* ── Textarea ── */
+    textarea {
+      width: 100%;
+      height: 260px;
+      border: 1.5px solid var(--gray-mid);
+      border-radius: 7px;
+      padding: 12px 14px;
+      font-family: inherit;
+      font-size: 0.93rem;
+      line-height: 1.65;
+      resize: vertical;
+      color: var(--text);
+      transition: border-color 0.18s;
+    }
+    textarea:focus { outline: none; border-color: var(--blue); }
+
+    .input-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 7px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    /* ── Tip ── */
+    .tip {
+      background: #EBF1F8;
+      border-left: 3px solid var(--blue);
+      border-radius: 0 6px 6px 0;
+      padding: 10px 14px;
+      font-size: 0.82rem;
+      color: var(--muted);
+      margin-top: 14px;
+      line-height: 1.6;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 18px;
+      border: none;
+      border-radius: 7px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.18s, border-color 0.18s, color 0.18s;
+      white-space: nowrap;
+    }
+    .btn:disabled { opacity: 0.45; cursor: default; }
+
+    .btn-primary  { background: var(--navy); color: #fff; }
+    .btn-primary:hover  { background: #002855; }
+
+    .btn-blue     { background: var(--blue); color: #fff; }
+    .btn-blue:hover     { background: #006aad; }
+
+    .btn-ghost    { background: var(--gray-light); color: var(--navy); border: 1.5px solid var(--gray-mid); }
+    .btn-ghost:hover    { background: var(--gray-mid); }
+
+    .btn-outline  { background: transparent; color: var(--blue); border: 1.5px solid var(--blue); }
+    .btn-outline:hover  { background: var(--blue); color: #fff; }
+
+    .btn-sm { padding: 6px 13px; font-size: 0.82rem; }
+
+    .btn-generate {
+      width: 100%;
+      padding: 13px;
+      font-size: 0.98rem;
+      margin-top: 14px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+
+    /* File upload wrapper */
+    .upload-wrap { position: relative; overflow: hidden; }
+    .upload-wrap input[type=file] {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* ── Card section ── */
+    #card-section { display: none; }
+
+    /* Progress */
+    .progress-track {
+      background: var(--gray-mid);
+      border-radius: 99px;
+      height: 6px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--blue);
+      border-radius: 99px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+    .progress-label {
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: right;
+      margin-bottom: 16px;
+    }
+
+    /* Deck header */
+    .deck-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .card-counter { font-size: 0.88rem; color: var(--muted); font-weight: 600; }
+    .badge {
+      background: var(--blue);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 3px 11px;
+      border-radius: 99px;
+    }
+
+    /* Flip card */
+    .card-scene {
+      perspective: 1100px;
+      height: 210px;
+      margin-bottom: 14px;
+      cursor: pointer;
+      user-select: none;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.48s ease;
+    }
+    .card-inner.flipped { transform: rotateY(180deg); }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 28px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      text-align: center;
+    }
+    .face-label {
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 10px;
+    }
+    .face-text { font-size: 1.08rem; font-weight: 600; line-height: 1.55; }
+    .face-hint { font-size: 0.72rem; margin-top: 14px; opacity: 0.45; }
+
+    .card-front { background: var(--navy); color: #fff; }
+    .card-front .face-label { opacity: 0.55; }
+
+    .card-back {
+      background: var(--white);
+      border: 2px solid var(--gray-mid);
+      color: var(--text);
+      transform: rotateY(180deg);
+    }
+    .card-back .face-label { color: var(--blue); }
+
+    /* Verdict */
+    .verdict-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-gotit {
+      background: #003A70;
+      color: #fff;
+    }
+    .btn-gotit:hover { background: #002855; }
+    .btn-still {
+      background: var(--white);
+      color: var(--navy);
+      border: 1.5px solid var(--gray-mid);
+    }
+    .btn-still:hover { border-color: var(--blue); color: var(--blue); }
+
+    /* Nav */
+    .nav-row { display: flex; gap: 8px; }
+    .btn-nav { flex: 1; }
+
+    /* Action bar */
+    .action-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--gray-mid);
+    }
+
+    /* Empty state */
+    .empty-state {
+      text-align: center;
+      padding: 52px 24px;
+      color: var(--muted);
+    }
+    .empty-icon { font-size: 2.8rem; margin-bottom: 14px; opacity: 0.35; }
+    .empty-title { font-weight: 700; color: var(--navy); font-size: 1rem; margin-bottom: 6px; }
+    .empty-sub { font-size: 0.88rem; line-height: 1.6; }
+
+    /* ── Print ── */
+    .print-only { display: none; }
+
+    @media print {
+      header, .input-panel, .action-bar, .verdict-row,
+      .nav-row, .deck-header, .progress-track, .progress-label,
+      .btn-generate, .card-scene { display: none !important; }
+
+      body { background: #fff; }
+      .container { display: block; padding: 0; }
+      #card-section { display: block !important; }
+      .panel { box-shadow: none; padding: 0; }
+
+      .print-only {
+        display: grid !important;
+        grid-template-columns: 1fr 1fr;
+        gap: 12px;
+      }
+      .print-card {
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        padding: 14px;
+        break-inside: avoid;
+      }
+      .print-card-q {
+        font-weight: 700;
+        color: #003A70;
+        font-size: 0.85rem;
+        margin-bottom: 6px;
+      }
+      .print-card-a { font-size: 0.82rem; color: #333; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo-block">
+    <div class="logo-mark">SLC</div>
+    <div>
+      <h1>Flashcard Generator</h1>
+      <p>St. Louis Community College Library</p>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <!-- ── Input panel ── -->
+  <div class="panel input-panel">
+    <div class="panel-label">Your Notes</div>
+
+    <textarea id="notes-input" placeholder="Paste your notes here…
+Examples:
+Photosynthesis: process by which plants convert sunlight into glucose
+Mitosis - cell division producing two identical daughter cells
+OSMOSIS: movement of water across a semipermeable membrane"></textarea>
+
+    <div class="input-meta">
+      <span id="word-count">0 words</span>
+      <button class="btn btn-ghost btn-sm" onclick="clearNotes()">Clear</button>
+    </div>
+
+    <div class="tip">
+      <strong>Best results:</strong> Format notes as <em>Term: Definition</em> or <em>Term - Definition</em>.
+      Each line becomes one flashcard.
+    </div>
+
+    <div class="btn-row">
+      <label class="btn btn-ghost upload-wrap">
+        📂 Upload .txt file
+        <input type="file" accept=".txt" onchange="handleUpload(event)">
+      </label>
+    </div>
+
+    <button class="btn btn-blue btn-generate" onclick="generateCards()">
+      ✦ Generate Flashcards
+    </button>
+  </div>
+
+  <!-- ── Card panel ── -->
+  <div class="panel" id="card-section">
+    <div class="deck-header">
+      <div class="panel-label" style="margin:0">Study Deck</div>
+      <span class="badge" id="card-badge">0 cards</span>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-label" id="progress-label">0 of 0 mastered</div>
+
+    <div class="deck-header" style="margin-bottom:12px">
+      <div class="card-counter" id="card-counter">Card 1 of 1</div>
+      <button class="btn btn-ghost btn-sm" onclick="shuffleCards()">🔀 Shuffle</button>
+    </div>
+
+    <!-- Flip card -->
+    <div class="card-scene" onclick="flipCard()" title="Click to flip">
+      <div class="card-inner" id="card-inner">
+        <div class="card-face card-front">
+          <div class="face-label">Question</div>
+          <div class="face-text" id="card-q">—</div>
+          <div class="face-hint">Click to reveal answer</div>
+        </div>
+        <div class="card-face card-back">
+          <div class="face-label">Answer</div>
+          <div class="face-text" id="card-a">—</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Verdict (shown after flip) -->
+    <div class="verdict-row" id="verdict-row" style="display:none">
+      <button class="btn btn-gotit" onclick="markCard(true)">✓ Got it</button>
+      <button class="btn btn-still" onclick="markCard(false)">↩ Still learning</button>
+    </div>
+
+    <!-- Navigation -->
+    <div class="nav-row">
+      <button class="btn btn-ghost btn-nav" onclick="prevCard()">← Prev</button>
+      <button class="btn btn-ghost btn-nav" onclick="nextCard()">Next →</button>
+    </div>
+
+    <!-- Action bar -->
+    <div class="action-bar">
+      <button class="btn btn-ghost btn-sm" onclick="restartDeck()">↺ Restart</button>
+      <button class="btn btn-ghost btn-sm" onclick="window.print()">🖨 Print</button>
+      <button class="btn btn-outline btn-sm" onclick="downloadTxt()">⬇ Download .txt</button>
+      <button class="btn btn-outline btn-sm" onclick="downloadCsv()">⬇ Download for Anki</button>
+    </div>
+
+    <!-- Print-only grid -->
+    <div class="print-only" id="print-cards"></div>
+  </div>
+
+  <!-- ── Empty state ── -->
+  <div class="panel" id="empty-panel">
+    <div class="empty-state">
+      <div class="empty-icon">📚</div>
+      <div class="empty-title">Ready to study?</div>
+      <div class="empty-sub">Paste your notes on the left and click<br><strong>Generate Flashcards</strong> to begin.</div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  /* ── State ── */
+  let cards = [];
+  let idx = 0;
+  let mastered = new Set();
+  let flipped = false;
+
+  /* ── Sample notes ── */
+  const SAMPLE = `Photosynthesis: the process by which green plants convert sunlight into glucose using chlorophyll
+Mitosis - type of cell division resulting in two genetically identical daughter cells
+OSMOSIS: movement of water molecules from high concentration to low concentration across a semipermeable membrane
+The nucleus: control center of the cell that contains DNA and directs all cellular activities
+Cellular respiration - metabolic process converting glucose and oxygen into ATP energy, carbon dioxide, and water
+Homeostasis: ability of an organism to maintain stable internal conditions despite external changes
+DNA - deoxyribonucleic acid; the molecule that carries genetic information in all living organisms
+Active transport: movement of molecules across a cell membrane from low to high concentration, requiring energy`;
+
+  document.getElementById('notes-input').value = SAMPLE;
+  updateWordCount();
+
+  /* ── Word count ── */
+  document.getElementById('notes-input').addEventListener('input', updateWordCount);
+  function updateWordCount() {
+    const t = document.getElementById('notes-input').value.trim();
+    const n = t ? t.split(/\s+/).length : 0;
+    document.getElementById('word-count').textContent = n + ' word' + (n !== 1 ? 's' : '');
+  }
+
+  function clearNotes() {
+    document.getElementById('notes-input').value = '';
+    updateWordCount();
+  }
+
+  function handleUpload(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const r = new FileReader();
+    r.onload = ev => {
+      document.getElementById('notes-input').value = ev.target.result;
+      updateWordCount();
+    };
+    r.readAsText(file);
+  }
+
+  /* ── Parsing ── */
+  function parseNotes(text) {
+    const out = [];
+    const lines = text.split('\n').map(l => l.trim()).filter(l => l.length > 4);
+
+    for (const line of lines) {
+      // Colon pattern: Term: Definition
+      const colon = line.match(/^([^:]{2,65}):\s+(.{4,})$/);
+      if (colon) {
+        const term = colon[1].trim();
+        const def  = colon[2].trim();
+        out.push({ question: makeQ(term), answer: def });
+        continue;
+      }
+
+      // Dash patterns: Term - Def  /  Term – Def  /  Term — Def
+      const dash = line.match(/^(.{2,65}?)\s+[-–—]\s+(.{4,})$/);
+      if (dash) {
+        const term = dash[1].trim();
+        const def  = dash[2].trim();
+        out.push({ question: makeQ(term), answer: def });
+        continue;
+      }
+
+      // Bullets / numbered list  •  *  -  1.  1)
+      const bullet = line.match(/^(?:[•*]|\d+[.)]) (.{10,})$/);
+      if (bullet) {
+        out.push({ question: 'What does this concept describe?', answer: bullet[1].trim() });
+        continue;
+      }
+    }
+    return out;
+  }
+
+  function makeQ(term) {
+    return (term === term.toUpperCase() && /[A-Z]/.test(term))
+      ? 'Define: ' + term
+      : 'What is ' + term + '?';
+  }
+
+  /* ── Generate ── */
+  function generateCards() {
+    const text = document.getElementById('notes-input').value;
+    if (!text.trim()) { alert('Please enter some notes first.'); return; }
+
+    cards = parseNotes(text);
+    if (!cards.length) {
+      alert('No flashcard patterns found.\n\nTry formatting notes as:\n  Term: Definition\n  Term - Definition');
+      return;
+    }
+
+    idx = 0;
+    mastered = new Set();
+    flipped = false;
+
+    document.getElementById('empty-panel').style.display = 'none';
+    document.getElementById('card-section').style.display = 'block';
+    document.getElementById('card-badge').textContent = cards.length + ' card' + (cards.length !== 1 ? 's' : '');
+
+    buildPrintCards();
+    renderCard();
+  }
+
+  /* ── Render ── */
+  function renderCard() {
+    if (!cards.length) return;
+    const c = cards[idx];
+    document.getElementById('card-q').textContent = c.question;
+    document.getElementById('card-a').textContent = c.answer;
+    document.getElementById('card-counter').textContent = `Card ${idx + 1} of ${cards.length}`;
+    flipped = false;
+    document.getElementById('card-inner').classList.remove('flipped');
+    document.getElementById('verdict-row').style.display = 'none';
+    updateProgress();
+  }
+
+  function flipCard() {
+    flipped = !flipped;
+    document.getElementById('card-inner').classList.toggle('flipped', flipped);
+    document.getElementById('verdict-row').style.display = flipped ? 'grid' : 'none';
+  }
+
+  function markCard(got) {
+    got ? mastered.add(idx) : mastered.delete(idx);
+    updateProgress();
+    nextCard();
+  }
+
+  function nextCard() { idx = (idx + 1) % cards.length; renderCard(); }
+  function prevCard() { idx = (idx - 1 + cards.length) % cards.length; renderCard(); }
+
+  function shuffleCards() {
+    for (let i = cards.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [cards[i], cards[j]] = [cards[j], cards[i]];
+    }
+    idx = 0; mastered = new Set(); renderCard();
+  }
+
+  function restartDeck() { idx = 0; mastered = new Set(); renderCard(); }
+
+  function updateProgress() {
+    const pct = cards.length ? (mastered.size / cards.length) * 100 : 0;
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-label').textContent =
+      mastered.size + ' of ' + cards.length + ' mastered';
+  }
+
+  /* ── Keyboard shortcuts ── */
+  document.addEventListener('keydown', e => {
+    if (!cards.length) return;
+    if (e.key === 'ArrowRight') nextCard();
+    else if (e.key === 'ArrowLeft') prevCard();
+    else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); flipCard(); }
+  });
+
+  /* ── Downloads ── */
+  function downloadTxt() {
+    if (!cards.length) return;
+    let out = 'STLCC Library — Flashcards\n' + '='.repeat(36) + '\n\n';
+    cards.forEach((c, i) => {
+      out += `Card ${i + 1}\nQ: ${c.question}\nA: ${c.answer}\n\n`;
+    });
+    triggerDownload('flashcards.txt', out, 'text/plain');
+  }
+
+  function downloadCsv() {
+    if (!cards.length) return;
+    let csv = 'Question,Answer\n';
+    cards.forEach(c => {
+      const q = '"' + c.question.replace(/"/g, '""') + '"';
+      const a = '"' + c.answer.replace(/"/g, '""') + '"';
+      csv += q + ',' + a + '\n';
+    });
+    triggerDownload('flashcards_anki.csv', csv, 'text/csv');
+  }
+
+  function triggerDownload(name, content, type) {
+    const blob = new Blob([content], { type });
+    const url  = URL.createObjectURL(blob);
+    const a    = document.createElement('a');
+    a.href = url; a.download = name; a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  /* ── Print cards ── */
+  function buildPrintCards() {
+    const el = document.getElementById('print-cards');
+    el.innerHTML = cards.map((c, i) => `
+      <div class="print-card">
+        <div class="print-card-q">Q: ${esc(c.question)}</div>
+        <div class="print-card-a">A: ${esc(c.answer)}</div>
+      </div>`).join('');
+  }
+
+  function esc(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+</script>
+</body>
+</html>
